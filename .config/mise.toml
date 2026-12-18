@@ -1,2 +1,3 @@
 [tools]
-just = "1"
+just = "1.59.0"
+"github:pyrxm/jordplate" = "0.7.0"

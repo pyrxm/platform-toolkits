@@ -1,0 +1,68 @@
+---
+# Package lists and version pins for the toolkit images: edit this file, not the Dockerfile.
+# The Dockerfile is rendered from it by jordplate: `just render` (the just build recipes run it for you).
+# Quote every version (YAML reads e.g. 3.20 as the number 3.2); empty versions are rejected too.
+
+versions:
+  pause: "3.10.2"
+  alpine: "3.25"
+  fedora: "45"
+  # Changing the microsocks version needs its tarball SHA256 too
+  microsocks: "v1.0.5"
+  microsocks_sha256: "939d1851a18a4c03f3cc5c92ff7a50eaf045da7814764b4cb9e26921db15abc8"
+  q: "0.19.12"
+  task: "v3.55.0"
+  devbox: "0.23.1"
+  # Installed by assets/tasks/taskfile.platform.yaml in the platform images
+  mise: "v2026.12.11"
+  soar: "0.14.2"
+  nix: "2.36.1"
+  chezmoi: "2.75.0"
+
+# Alpine (apk) packages per toolkit; base is shared by the Alpine toolkits.
+# platform is Fedora (dnf), shared by platform and platform-lite.
+packages:
+  base:
+    - busybox-extras
+  network:
+    - apache2-utils
+    - bash
+    - bind-tools
+    - busybox-extras
+    - curl
+    - ethtool
+    - gping
+    - iperf3
+    - iproute2
+    - iputils
+    - lftp
+    - mtr
+    - net-tools
+    - netcat-openbsd
+    - nmap
+    - nmap-scripts
+    - openssh-client
+    - openssl
+    - perl-net-telnet
+    - procps
+    - rsync
+    - socat
+    - sudo
+    - tcpdump
+    - tcptraceroute
+    - tshark
+    - wget
+    - xh
+  proxy:
+    - python3
+  data:
+    - bind-tools
+    - curl
+    - mysql-client
+    - net-tools
+    - netcat-openbsd
+    - postgresql-client
+    - redis
+  platform:
+    - git
+    - curl

@@ -2,12 +2,10 @@
 ---
 version: "3"
 
+# Tool versions (MISE_VERSION, SOAR_VERSION, NIX_VERSION, CHEZMOI_VERSION) come from the
+# image build (toolkits.yaml); the install tasks require them instead of installing latest.
 vars:
   LOCAL_BIN_DIR: "${HOME}/.local/bin"
-  MISE_VERSION: "v2026.12.11"
-  SOAR_VERSION: "0.14.2"
-  NIX_VERSION: "2.36.1"
-  CHEZMOI_VERSION: "2.75.0"
   PTK_INIT: "${PTK_INIT:-${HOME}/.ptk-init}"
   SHELL_PROFILES:
     - ".profile"
@@ -80,6 +78,8 @@ tasks:
 
   ensure-mise:
     internal: true
+    requires:
+      vars: [MISE_VERSION]
     cmds:
       - cmd: curl -fsSL https://mise.run | MISE_VERSION={{.MISE_VERSION}} MISE_INSTALL_PATH={{.LOCAL_BIN_DIR}}/mise sh
       - for: { var: SHELL_PROFILES, as: PROFILE }
@@ -89,6 +89,8 @@ tasks:
 
   ensure-soar:
     internal: true
+    requires:
+      vars: [SOAR_VERSION]
     cmds:
       - cmd: curl -fsSL https://soar.qaidvoid.dev/install.sh | SOAR_VERSION={{.SOAR_VERSION}} sh
       - for: { var: SHELL_PROFILES, as: PROFILE }
@@ -98,6 +100,8 @@ tasks:
 
   ensure-devbox:
     internal: true
+    requires:
+      vars: [NIX_VERSION]
     cmds:
       - cmd: curl -fsSL https://get.jetify.com/devbox | bash -s -- -f
       - cmd: curl -fsSL https://releases.nixos.org/nix/nix-{{.NIX_VERSION}}/install | bash -s -- --no-daemon
@@ -108,6 +112,8 @@ tasks:
 
   ensure-chezmoi:
     internal: true
+    requires:
+      vars: [CHEZMOI_VERSION]
     vars:
       REQUIRED_TOOLS:
         - "mise"

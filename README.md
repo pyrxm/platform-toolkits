@@ -57,7 +57,8 @@ Upgrading from chart `0.3.x`: drop any `exec.command: ["/entrypoint.sh"]` overri
 
 ## Development
 
+ - Every package list and every pinned version lives in [`toolkits.yaml`](toolkits.yaml); only the default shell (`DEFAULT_SHELL`, plus `git` when it is zsh) and build-only packages stay in the template. Quote each version (YAML reads `3.20` as `3.2`; the render rejects unquoted ones), and changing `microsocks` needs its new `microsocks_sha256` too.
+ - The `Dockerfile` is generated from `toolkits.yaml` and [`templates/Dockerfile.j2`](templates/Dockerfile.j2) by [jordplate](https://github.com/pyrxm/jordplate) and is not committed. `just render` writes it; the build recipes and CI run it first. On a fresh clone, run `mise install` (installs `just` and `jordplate` from `.config/mise.toml`) before `just render` or a plain `podman build .`.
  - Build an image locally with `just build-image <flavor>` (e.g. `just build-image platform-lite`); run `just` to list all recipes.
  - Pull requests build every image; Trivy scans all but the platform images.
- - Versions are pinned: images, `task`, `q`, Microsocks and devbox in the `ARG`s at the top of the [`Dockerfile`](Dockerfile), and mise, soar, nix and chezmoi in the `vars` of [`assets/tasks/taskfile.platform.yaml`](assets/tasks/taskfile.platform.yaml). Bump these by hand; changing `MICROSOCKS_VERSION` needs the new tarball's `MICROSOCKS_SHA256` too.
  - GitHub Actions are pinned to commit SHAs and updated weekly by Dependabot.

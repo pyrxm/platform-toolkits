@@ -11,9 +11,14 @@ toolkit_username := "engineer"
 default:
   @just --list
 
+# Render the Dockerfile from toolkits.yaml
+[group('build')]
+render:
+  jordplate render
+
 # Build the toolkit base image
 [group('build')]
-build-base-image:
+build-base-image: render
   {{image_builder}} build \
     --target base_image \
     --build-arg "DEFAULT_SHELL={{toolkit_default_shell}}" \
@@ -25,7 +30,7 @@ build-base-image:
 
 # Build target image
 [group('build')]
-build-image target="network":
+build-image target="network": render
   {{image_builder}} build \
     --target "{{target}}_toolkit" \
     --build-arg "DEFAULT_SHELL={{toolkit_default_shell}}" \
