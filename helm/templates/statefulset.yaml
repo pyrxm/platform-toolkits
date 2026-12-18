@@ -45,7 +45,7 @@ spec:
             {{- toYaml .Values.exec.args | nindent 12 }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-        {{- if and (eq .Values.toolkit.name "platform") (.Values.config.platform) }}
+        {{- if and (hasPrefix "platform" .Values.toolkit.name) (.Values.config.platform) }}
           env:
             - name: PLATFORM_TOOLKIT_CONFIG_PATH
               value: "{{ .Values.config.mountPath }}"

@@ -1,4 +1,4 @@
-{{- if and (eq .Values.toolkit.name "platform") (.Values.config.platform) -}}
+{{- if and (hasPrefix "platform" .Values.toolkit.name) (.Values.config.platform) -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:

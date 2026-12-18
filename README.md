@@ -17,6 +17,7 @@ You can pull each one from `ghcr.io/pyrxm/ptk-${flavor}-toolkit:latest`, where `
  ### Fedora Linux based
 
  - `platform` - Container image shipped with `chezmoi`, `mise` and `nix` and a wrapper `/entrypoint.sh` script to install tools and local configuration at runtime.
+ - `platform-lite` - The `platform` image without `nix`/`devbox`: ships `chezmoi`, `mise` and `soar`, so `devbox.json` configuration is not supported.
 
 > [!WARNING]
 > The `platform` image is a lot more powerful than the other images, it is intended for extremely short-lived pods troubleshooting highly specific scenarios where specialised tools are required. Never leave this pod running for longer than needed!

@@ -31,7 +31,7 @@ image:
 exec:
   command: ["/bin/pause"]
   args: []
-## For "platform" toolkit, try:
+## For "platform" or "platform-lite" toolkit, try:
 # command: ["/entrypoint.sh"]
 # args: ["/bin/pause"]
 

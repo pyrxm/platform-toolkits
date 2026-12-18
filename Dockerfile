@@ -1,6 +1,6 @@
-ARG PAUSE_VERSION="3.10"
-ARG ALPINE_VERSION="3.24"
-ARG FEDORA_VERSION="44"
+ARG PAUSE_VERSION="3.10.2"
+ARG ALPINE_VERSION="3.25"
+ARG FEDORA_VERSION="45"
 ARG DEFAULT_SHELL="zsh"
 ARG NON_ROOT=true
 ARG USERNAME="engineer"
@@ -156,8 +156,8 @@ CMD [ "/bin/microsocks" ]
 # PLATFORM TOOLKIT
 ## -------
 
-# Platform Toolkit Builder
-FROM fedora:${FEDORA_VERSION} AS platform_toolkit
+# Platform Lite Toolkit (platform without devbox/nix)
+FROM fedora:${FEDORA_VERSION} AS platform-lite_toolkit
 ARG DEFAULT_SHELL
 ARG USERNAME
 ARG NON_ROOT
@@ -190,10 +190,15 @@ ENV PATH="${LOCAL_BIN_DIR}:$PATH"
 COPY assets/entrypoint/platform.sh /entrypoint.sh
 COPY ./assets/tasks/taskfile.platform.yaml /home/${USERNAME}/taskfile.yaml
 
-RUN task build-utils
+RUN task build-utils-lite
 
 ENTRYPOINT [ "/entrypoint.sh" ]
 CMD [ "/bin/pause" ]
+
+# Platform Toolkit (platform-lite + devbox/nix)
+FROM platform-lite_toolkit AS platform_toolkit
+
+RUN task build-utils
 
 
 

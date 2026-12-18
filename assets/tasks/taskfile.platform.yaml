@@ -21,6 +21,12 @@ tasks:
 
   build-utils:
     desc: Build platform toolkit required utils
+    cmds:
+      - task: build-utils-lite
+      - task: ensure-devbox
+
+  build-utils-lite:
+    desc: Build platform toolkit required utils, without devbox/nix
     vars:
       REQUIRED_TOOLS:
         - "sudo"
@@ -38,7 +44,6 @@ tasks:
       - task: ensure-mise
       - task: ensure-soar
       - task: ensure-chezmoi
-      - task: ensure-devbox
 
   build-env:
     desc: Build platform toolkit environment
@@ -147,16 +152,13 @@ tasks:
 
   ensure-run-devbox-env:
     internal: true
-    vars:
-      REQUIRED_TOOLS:
-        - "devbox"
-    deps:
-      - for: { var: REQUIRED_TOOLS, as: TOOL }
-        task: check-required-tool
+    cmds:
+      # Checked in cmds, not deps: deps run before status, which would fail
+      # platform-lite (no devbox) even when there is no devbox.json.
+      - task: check-required-tool
         silent: true
         vars:
-          TOOL: "{{.TOOL}}"
-    cmds:
+          TOOL: "devbox"
       - cmd: devbox global pull -f ${HOME}/devbox.json
     status:
       - sh -c "[ ! -f \"${HOME}/devbox.json\" ]"
