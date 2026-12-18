@@ -60,8 +60,8 @@ test-image-platform:
   {{image_builder}} run \
     -e "PLATFORM_TOOLKIT_CHEZMOI_REPO=https://gist.github.com/f7c2e4748b80e311e2fd0d6d31fb866b.git" \
     -e "PLATFORM_TOOLKIT_INSTALL_OMZ=true" \
-    -v "{{current_dir}}/tests/devbox.json:/tmp/devbox.json:ro" \
-    -v "{{current_dir}}/tests/mise.toml:/tmp/mise.toml:ro" \
+    -v "{{current_dir}}/tests/devbox.json:/tmp/devbox.json:ro,z" \
+    -v "{{current_dir}}/tests/mise.toml:/tmp/mise.toml:ro,z" \
     --rm -it {{internal_registry}}/{{image_prefix}}-platform-toolkit:{{internal_tag}} zsh
 
 # Test Customized Platform Toolkit image built from Dockerfile
