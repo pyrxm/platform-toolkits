@@ -16,7 +16,48 @@ You can pull each one from `ghcr.io/pyrxm/ptk-${flavor}-toolkit:latest`, where `
 
  ### Fedora Linux based
 
- - `platform` - Container image shipped with `chezmoi`, `mise` and `nix` and a wrapper `/entrypoint.sh` script to install tools and local configuration at runtime.
+ - `platform` - Container image shipped with `chezmoi`, `mise`, `soar` and `devbox`/`nix` and a wrapper `/entrypoint.sh` script to install tools and local configuration at runtime.
+ - `platform-lite` - The `platform` image without `devbox`/`nix`: ships `chezmoi`, `mise` and `soar`, so `devbox.json` configuration is not supported.
 
 > [!WARNING]
-> The `platform` image is a lot more powerful than the other images, it is intended for extremely short-lived pods troubleshooting highly specific scenarios where specialised tools are required. Never leave this pod running for longer than needed!
+> The `platform` and `platform-lite` images are a lot more powerful than the other images (passwordless `sudo`, tools installed from the internet), they are intended for extremely short-lived pods troubleshooting highly specific scenarios where specialised tools are required. Never leave these pods running for longer than needed!
+
+## Configuring the platform images
+
+On first start `/entrypoint.sh` sets up the environment, then runs the container command. It is configured with environment variables:
+
+| Variable | Purpose |
+|---|---|
+| `PLATFORM_TOOLKIT_CONFIG_PATH` | Folder holding any of `devbox.json`, `devbox.lock`, `mise.toml` and `.tool-versions`; they are linked into the home directory and installed. Defaults to `/tmp` (the Helm chart sets `/.tools`). |
+| `PLATFORM_TOOLKIT_CHEZMOI_REPO` | Dotfiles repository to apply with `chezmoi init --apply`. |
+| `PLATFORM_TOOLKIT_INSTALL_OMZ` | Set to `true` to install [oh-my-zsh](https://ohmyz.sh). |
+
+Setup is only marked as done when every step succeeds, so a failed setup (e.g. a download error) runs again on the next start. A `devbox.json` needs the `platform` image; `platform-lite` stops setup with a "Missing dependency ... devbox" error.
+
+To bake your tools into an image instead of installing them at start-up, build `FROM` a platform image, copy your config files into `PLATFORM_TOOLKIT_CONFIG_PATH` and `RUN /entrypoint.sh` (see [`tests/Dockerfile`](tests/Dockerfile)).
+
+## Helm chart
+
+The chart is published to `oci://ghcr.io/pyrxm/platform-toolkit` and runs one toolkit as a StatefulSet (one replica by default):
+
+```sh
+helm install debug oci://ghcr.io/pyrxm/platform-toolkit \
+  --set toolkit.name=platform-lite \
+  --set config.chezmoiRepo=https://github.com/<you>/dotfiles.git \
+  --set-file config.platform.mise_toml=./mise.toml
+```
+
+ - Each pod starts with its image's own command, so `proxy` runs Microsocks and the platform images run `/entrypoint.sh`. Set `exec.command`/`exec.args` only to override this.
+ - `config.platform` (`mise_toml`, `devbox_json`, `tool_versions`) is mounted read-only at `config.mountPath` (default `/.tools`). `config.chezmoiRepo` works with or without it.
+
+> [!WARNING]
+> The `proxy` toolkit's SOCKS5 proxy on port `1080` has no authentication: anything that can reach the pod can use it.
+
+Upgrading from chart `0.3.x`: drop any `exec.command: ["/entrypoint.sh"]` override (no longer needed), and note `config.mountPath` moved from `/tmp`, which was hidden by the read-only mount.
+
+## Development
+
+ - Build an image locally with `just build-image <flavor>` (e.g. `just build-image platform-lite`); run `just` to list all recipes.
+ - Pull requests build every image; Trivy scans all but the platform images.
+ - Versions are pinned: images, `task`, `q`, Microsocks and devbox in the `ARG`s at the top of the [`Dockerfile`](Dockerfile), and mise, soar, nix and chezmoi in the `vars` of [`assets/tasks/taskfile.platform.yaml`](assets/tasks/taskfile.platform.yaml). Bump these by hand; changing `MICROSOCKS_VERSION` needs the new tarball's `MICROSOCKS_SHA256` too.
+ - GitHub Actions are pinned to commit SHAs and updated weekly by Dependabot.

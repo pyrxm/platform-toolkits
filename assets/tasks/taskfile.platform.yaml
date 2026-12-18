@@ -4,6 +4,11 @@ version: "3"
 
 vars:
   LOCAL_BIN_DIR: "${HOME}/.local/bin"
+  MISE_VERSION: "v2026.12.11"
+  SOAR_VERSION: "0.14.2"
+  NIX_VERSION: "2.36.1"
+  CHEZMOI_VERSION: "2.75.0"
+  PTK_INIT: "${PTK_INIT:-${HOME}/.ptk-init}"
   SHELL_PROFILES:
     - ".profile"
     - ".bash_profile"
@@ -21,6 +26,12 @@ tasks:
 
   build-utils:
     desc: Build platform toolkit required utils
+    cmds:
+      - task: build-utils-lite
+      - task: ensure-devbox
+
+  build-utils-lite:
+    desc: Build platform toolkit required utils, without devbox/nix
     vars:
       REQUIRED_TOOLS:
         - "sudo"
@@ -38,7 +49,6 @@ tasks:
       - task: ensure-mise
       - task: ensure-soar
       - task: ensure-chezmoi
-      - task: ensure-devbox
 
   build-env:
     desc: Build platform toolkit environment
@@ -48,6 +58,8 @@ tasks:
       - task: ensure-run-mise-env
       - task: ensure-run-devbox-env
       - task: ensure-run-chezmoi-env
+      # Mark done only after every step succeeded, so a failed setup retries next start
+      - cmd: touch "{{.PTK_INIT}}"
   ##
   # Internal tasks
   ##
@@ -55,14 +67,7 @@ tasks:
     internal: true
     cmds:
       - cmd: |
-          PRE_CHECK_TOOLS_FAILED=0
-          if [ "$(command -v {{.TOOL}} || true)" == "" ] ; then
-            echo "ERROR: Missing dependency. Please install '{{.TOOL}}' and add it to your PATH."
-            PRE_CHECK_TOOLS_FAILED=1
-          fi
-          if [ $PRE_CHECK_TOOLS_FAILED -eq 1 ] ; then
-            exit 1
-          fi
+          command -v {{.TOOL}} >/dev/null || { echo "ERROR: Missing dependency. Please install '{{.TOOL}}' and add it to your PATH."; exit 1; }
 
   ensure-local-bin:
     internal: true
@@ -75,17 +80,8 @@ tasks:
 
   ensure-mise:
     internal: true
-    vars:
-      REQUIRED_TOOLS:
-        - "curl"
-    deps:
-      - for: { var: REQUIRED_TOOLS, as: TOOL }
-        task: check-required-tool
-        silent: true
-        vars:
-          TOOL: "{{.TOOL}}"
     cmds:
-      - cmd: curl https://mise.run | MISE_INSTALL_PATH={{.LOCAL_BIN_DIR}}/mise sh
+      - cmd: curl -fsSL https://mise.run | MISE_VERSION={{.MISE_VERSION}} MISE_INSTALL_PATH={{.LOCAL_BIN_DIR}}/mise sh
       - for: { var: SHELL_PROFILES, as: PROFILE }
         cmd: echo 'eval "$(~/.local/bin/mise activate)"' >> ${HOME}/{{.PROFILE}}
     status:
@@ -93,17 +89,8 @@ tasks:
 
   ensure-soar:
     internal: true
-    vars:
-      REQUIRED_TOOLS:
-        - "curl"
-    deps:
-      - for: { var: REQUIRED_TOOLS, as: TOOL }
-        task: check-required-tool
-        silent: true
-        vars:
-          TOOL: "{{.TOOL}}"
     cmds:
-      - cmd: curl -fsSL https://soar.qaidvoid.dev/install.sh | sh
+      - cmd: curl -fsSL https://soar.qaidvoid.dev/install.sh | SOAR_VERSION={{.SOAR_VERSION}} sh
       - for: { var: SHELL_PROFILES, as: PROFILE }
         cmd: echo 'PATH="${HOME}/.local/share/soar/bin:${PATH}"' >> ${HOME}/{{.PROFILE}}
     status:
@@ -111,19 +98,9 @@ tasks:
 
   ensure-devbox:
     internal: true
-    vars:
-      REQUIRED_TOOLS:
-        - "curl"
-        - "bash"
-    deps:
-      - for: { var: REQUIRED_TOOLS, as: TOOL }
-        task: check-required-tool
-        silent: true
-        vars:
-          TOOL: "{{.TOOL}}"
     cmds:
       - cmd: curl -fsSL https://get.jetify.com/devbox | bash -s -- -f
-      - cmd: curl -fsSL https://nixos.org/nix/install | bash -s -- --no-daemon
+      - cmd: curl -fsSL https://releases.nixos.org/nix/nix-{{.NIX_VERSION}}/install | bash -s -- --no-daemon
       - for: { var: SHELL_PROFILES, as: PROFILE }
         cmd: echo 'eval "$(devbox global shellenv)"' >> ${HOME}/{{.PROFILE}}
     status:
@@ -141,22 +118,19 @@ tasks:
         vars:
           TOOL: "{{.TOOL}}"
     cmds:
-      - cmd: mise use --global chezmoi@latest
+      - cmd: mise use --global chezmoi@{{.CHEZMOI_VERSION}}
     status:
       - command -v chezmoi
 
   ensure-run-devbox-env:
     internal: true
-    vars:
-      REQUIRED_TOOLS:
-        - "devbox"
-    deps:
-      - for: { var: REQUIRED_TOOLS, as: TOOL }
-        task: check-required-tool
+    cmds:
+      # Checked in cmds, not deps: deps run before status, which would fail
+      # platform-lite (no devbox) even when there is no devbox.json.
+      - task: check-required-tool
         silent: true
         vars:
-          TOOL: "{{.TOOL}}"
-    cmds:
+          TOOL: "devbox"
       - cmd: devbox global pull -f ${HOME}/devbox.json
     status:
       - sh -c "[ ! -f \"${HOME}/devbox.json\" ]"
@@ -230,7 +204,6 @@ tasks:
     internal: true
     vars:
       PTK_CONFIG: "${PLATFORM_TOOLKIT_CONFIG_PATH:-/tmp}"
-      PTK_INIT: "${PTK_INIT:-${HOME}/.ptk-init}"
       CONFIG_FILES:
         - "devbox.json"
         - "devbox.lock"
@@ -241,12 +214,11 @@ tasks:
     cmds:
       - for: { var: CONFIG_DIRS, as: CDIR }
         cmd: |
-          [ -d "${HOME}/${CDIR}" ] || mkdir -p "${HOME}/{{.CDIR}}"
+          mkdir -p "${HOME}/{{.CDIR}}"
       - for: { var: CONFIG_FILES, as: CFILE }
         cmd: |
           if [ -f "{{.PTK_CONFIG}}/$(basename "{{.CFILE}}")" ] && [ ! -e "${HOME}/{{.CFILE}}" ] ; then
               ln -s "{{.PTK_CONFIG}}/$(basename "{{.CFILE}}")" "${HOME}/{{.CFILE}}"
           fi
-      - cmd: touch "{{.PTK_INIT}}"
     status:
       - test -f "{{.PTK_INIT}}"

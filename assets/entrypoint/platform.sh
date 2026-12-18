@@ -12,4 +12,4 @@ fi
 
 [ ! -f "${PTK_INIT}" ] && task build-env
 
-eval "$@"
+exec "$@"

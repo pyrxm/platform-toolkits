@@ -1,0 +1,16 @@
+---
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+      # applies-to takes one value, so security updates need their own group
+      github-actions-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
