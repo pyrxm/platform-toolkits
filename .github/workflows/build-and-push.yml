@@ -34,6 +34,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Install just and jordplate
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          # mise and its binary checksum (SHASUMS256.txt: mise-v2026.12.3-linux-x64)
+          version: "2026.12.3"
+          sha256: "81d651c94870c76e34958b41ddf9b8ff5fa7aec0bd0a496b2c141c1d1cb75640"
+
+      - name: Render Dockerfile
+        run: just render
+
       - name: Build container image
         run: |
           docker build \
@@ -73,6 +83,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install just and jordplate
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          # mise and its binary checksum (SHASUMS256.txt: mise-v2026.12.3-linux-x64)
+          version: "2026.12.3"
+          sha256: "81d651c94870c76e34958b41ddf9b8ff5fa7aec0bd0a496b2c141c1d1cb75640"
+
+      - name: Render Dockerfile
+        run: just render
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
