@@ -45,12 +45,14 @@ spec:
             {{- toYaml .Values.exec.args | nindent 12 }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-        {{- if and (hasPrefix "platform" .Values.toolkit.name) (.Values.config.platform) }}
+        {{- if hasPrefix "platform" .Values.toolkit.name }}
           env:
             - name: PLATFORM_TOOLKIT_CONFIG_PATH
               value: "{{ .Values.config.mountPath }}"
             - name: PLATFORM_TOOLKIT_CHEZMOI_REPO
               value: "{{ .Values.config.chezmoiRepo }}"
+        {{- end }}
+        {{- if and (hasPrefix "platform" .Values.toolkit.name) (.Values.config.platform) }}
           volumeMounts:
             - name: config-volume
               mountPath: {{ .Values.config.mountPath }}

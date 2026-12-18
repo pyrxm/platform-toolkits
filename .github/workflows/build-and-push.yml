@@ -13,6 +13,9 @@ name: Container Image Build and Push - CI Workflow
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   scan:
     name: trivy scan
@@ -25,7 +28,8 @@ jobs:
           - data
           - network
           - proxy
-          # - platform
+          - platform
+          - platform-lite
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,6 +41,8 @@ jobs:
             -t localhost/${{ github.repository_owner }}/ptk-${{ matrix.target }}-toolkit:${{ github.sha }} .
 
       - name: Run Trivy vulnerability scanner
+        # platform images are built to catch breakage, but not scanned
+        if: ${{ !startsWith(matrix.target, 'platform') }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: localhost/${{ github.repository_owner }}/ptk-${{ matrix.target }}-toolkit:${{ github.sha }}

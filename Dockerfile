@@ -2,9 +2,13 @@ ARG PAUSE_VERSION="3.10.2"
 ARG ALPINE_VERSION="3.25"
 ARG FEDORA_VERSION="45"
 ARG DEFAULT_SHELL="zsh"
-ARG NON_ROOT=true
 ARG USERNAME="engineer"
-ARG MICROSOCKS_VERSION="v1.0.5" # use "master" for latest
+# Changing the microsocks version needs its tarball SHA256 too
+ARG MICROSOCKS_VERSION="v1.0.5"
+ARG MICROSOCKS_SHA256="939d1851a18a4c03f3cc5c92ff7a50eaf045da7814764b4cb9e26921db15abc8"
+ARG Q_VERSION="0.19.12"
+ARG TASK_VERSION="v3.55.0"
+ARG DEVBOX_VERSION="0.23.1"
 ARG LOCAL_BIN_DIR="/home/${USERNAME}/.local/bin"
 
 
@@ -20,12 +24,10 @@ FROM registry.k8s.io/pause:${PAUSE_VERSION} AS dep_base_image_pause
 FROM alpine:${ALPINE_VERSION} AS base_image
 ARG DEFAULT_SHELL
 ARG USERNAME
-ARG NON_ROOT
 
 COPY --from=dep_base_image_pause /pause /bin/pause
 
-RUN apk update --no-cache && \
-    apk add --no-cache \
+RUN apk add --no-cache \
     busybox-extras \
     ${DEFAULT_SHELL} && \
     # Install git if default shell is zsh for oh-my-zsh
@@ -33,11 +35,7 @@ RUN apk update --no-cache && \
     apk add --no-cache git ; \
     fi
 
-RUN if [ "${NON_ROOT}" = "true" ] ; then \
-    adduser -D ${USERNAME}; \
-    else \
-    ln -s "${HOME}" /home/${USERNAME}; \
-    fi
+RUN adduser -D ${USERNAME}
 
 
 ## -------
@@ -47,9 +45,10 @@ RUN if [ "${NON_ROOT}" = "true" ] ; then \
 # Dependencies
 FROM alpine:${ALPINE_VERSION} AS dep_network_toolkit_microsocks
 ARG MICROSOCKS_VERSION
+ARG MICROSOCKS_SHA256
 
 WORKDIR /tmp
-ADD https://github.com/rofl0r/microsocks/archive/${MICROSOCKS_VERSION}.tar.gz /tmp/microsocks.tar.gz
+ADD --checksum=sha256:${MICROSOCKS_SHA256} https://github.com/rofl0r/microsocks/archive/${MICROSOCKS_VERSION}.tar.gz /tmp/microsocks.tar.gz
 
 RUN \
     echo "Installing build dependencies..." && \
@@ -65,20 +64,18 @@ RUN \
     cp -v /tmp/microsocks /tmp/microsocks-bin && \
     mv /tmp/microsocks-bin/microsocks /usr/local/bin/microsocks
 
-FROM ghcr.io/natesales/q:latest AS dep_network_toolkit_q
+FROM ghcr.io/natesales/q:${Q_VERSION} AS dep_network_toolkit_q
 ARG USERNAME
 
 # Network Toolkit Builder
 FROM alpine:${ALPINE_VERSION} AS network_toolkit_build
 ARG USERNAME
-ARG NON_ROOT
 
 COPY --from=base_image / /
 COPY --from=dep_network_toolkit_microsocks /usr/local/bin/microsocks /bin/microsocks
 COPY --from=dep_network_toolkit_q /usr/bin/q /bin/q
 
-RUN apk update --no-cache && \
-    apk add --no-cache \
+RUN apk add --no-cache \
     apache2-utils \
     bash \
     bind-tools \
@@ -108,10 +105,8 @@ RUN apk update --no-cache && \
     wget \
     xh
 
-RUN if [ "${NON_ROOT}" = "true" ] ; then \
-    # Yes, I know... bad practice
-    echo "${USERNAME} ALL=(ALL:ALL) NOPASSWD: ALL" > /etc/sudoers.d/${USERNAME}-access ; \
-    fi
+# Yes, I know... bad practice
+RUN echo "${USERNAME} ALL=(ALL:ALL) NOPASSWD: ALL" > /etc/sudoers.d/${USERNAME}-access
 
 # Final image
 FROM scratch AS network_toolkit
@@ -135,8 +130,7 @@ COPY --from=base_image / /
 COPY --from=dep_network_toolkit_microsocks /usr/local/bin/microsocks /bin/microsocks
 
 # TODO: investigate how to add mitmproxy
-RUN apk update --no-cache && \
-    apk add --no-cache \
+RUN apk add --no-cache \
     python3
 
 # Final image
@@ -160,7 +154,7 @@ CMD [ "/bin/microsocks" ]
 FROM fedora:${FEDORA_VERSION} AS platform-lite_toolkit
 ARG DEFAULT_SHELL
 ARG USERNAME
-ARG NON_ROOT
+ARG TASK_VERSION
 ARG LOCAL_BIN_DIR
 
 COPY --from=dep_base_image_pause /pause /bin/pause
@@ -173,15 +167,11 @@ RUN dnf update -y && \
     dnf clean all && \
     chmod 0640 /etc/shadow # PAM gets cranky otherwise
 
-RUN if [ "${NON_ROOT}" = "true" ] ; then \
-    useradd -m ${USERNAME} -s "$(command -v ${DEFAULT_SHELL})" ; \
-    # Yes, I know... bad practice
-    echo "${USERNAME} ALL=(ALL:ALL) NOPASSWD: ALL" > /etc/sudoers.d/${USERNAME}-access ; \
-    else \
-    ln -s "${HOME}" /home/${USERNAME}; \
-    fi
+# Yes, I know... bad practice
+RUN useradd -m ${USERNAME} -s "$(command -v ${DEFAULT_SHELL})" && \
+    echo "${USERNAME} ALL=(ALL:ALL) NOPASSWD: ALL" > /etc/sudoers.d/${USERNAME}-access
 
-RUN sh -c "$(curl --location https://taskfile.dev/install.sh)" -- -d -b /usr/bin
+RUN sh -c "$(curl -fsSL https://taskfile.dev/install.sh)" -- -d -b /usr/bin ${TASK_VERSION}
 
 USER ${USERNAME}
 WORKDIR /home/${USERNAME}
@@ -197,6 +187,9 @@ CMD [ "/bin/pause" ]
 
 # Platform Toolkit (platform-lite + devbox/nix)
 FROM platform-lite_toolkit AS platform_toolkit
+ARG DEVBOX_VERSION
+# The devbox launcher downloads this devbox version on first use
+ENV DEVBOX_USE_VERSION=${DEVBOX_VERSION}
 
 RUN task build-utils
 
@@ -210,8 +203,7 @@ RUN task build-utils
 FROM alpine:${ALPINE_VERSION} AS data_toolkit_build
 COPY --from=base_image / /
 
-RUN apk update --no-cache && \
-    apk add --no-cache \
+RUN apk add --no-cache \
     bind-tools \
     curl \
     mysql-client \

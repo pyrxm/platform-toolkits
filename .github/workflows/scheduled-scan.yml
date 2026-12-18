@@ -7,6 +7,9 @@ name: Scheduled scan of container images for vulnerabilities
     - cron: 12 16 * * 5
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   scan:
     name: trivy scan

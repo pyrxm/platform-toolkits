@@ -4,7 +4,8 @@ toolkit:
   tag: latest
 
 config:
-  mountPath: "/tmp"
+  # ConfigMap volumes are read-only; never mount over /tmp
+  mountPath: "/.tools"
   chezmoiRepo: ""
   platform: {}
     # devbox_json: |
@@ -29,11 +30,9 @@ image:
   suffix: -toolkit
 
 exec:
-  command: ["/bin/pause"]
+  # Empty keeps the image's own ENTRYPOINT/CMD (microsocks for proxy, /entrypoint.sh for platform)
+  command: []
   args: []
-## For "platform" or "platform-lite" toolkit, try:
-# command: ["/entrypoint.sh"]
-# args: ["/bin/pause"]
 
 imagePullSecrets: []
 nameOverride: ""
